@@ -1,4 +1,12 @@
-# expo-release-pipeline
+# Expo Release Pipeline
+
+[![CI](https://img.shields.io/github/actions/workflow/status/McCarthyCode/expo-release-pipeline/ci.yml?branch=main&label=CI)](https://github.com/McCarthyCode/expo-release-pipeline/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/actions/workflow/status/McCarthyCode/expo-release-pipeline/release.yml?branch=main&label=release)](https://github.com/McCarthyCode/expo-release-pipeline/actions/workflows/release.yml)
+[![latest](https://img.shields.io/github/v/release/McCarthyCode/expo-release-pipeline?sort=semver&label=latest)](https://github.com/McCarthyCode/expo-release-pipeline/releases/latest)
+[![license](https://img.shields.io/github/license/McCarthyCode/expo-release-pipeline?label=license)](LICENSE.txt)
+[![platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20web-lightgrey)](#run-it-locally)
+[![Expo SDK](https://img.shields.io/badge/Expo%20SDK-58-000020?logo=expo&logoColor=white)](https://docs.expo.dev/versions/v58.0.0/)
+[![node](https://img.shields.io/badge/node-24-339933?logo=nodedotjs&logoColor=white)](#run-it-locally)
 
 Conduit, the [RealWorld](https://github.com/realworld-apps/realworld) "Medium
 clone" demo app, built with Expo for Android, iOS and the web, together with

@@ -59,6 +59,10 @@ Run typecheck, lint and tests before you commit. Add dependencies with
 - Import app code with the `@/` alias (`@/lib/config`).
 - Tests: every change to `src/lib/` comes with jest tests.
 - Commit messages: an imperative subject under 72 characters.
+- README: the title is the project name in Title Case
+  (`# Expo Release Pipeline`), never the repo slug. Keep the shields.io badge
+  row under it (CI, release, latest release, license, platforms, Expo SDK,
+  Node), and update its badges when the stack or workflows change.
 - EAS builds run only after a merge to main or by manual dispatch, never on
   PRs, to save build quota.
 - No Apple or Google account IDs, emails or key files in the repo; EAS
