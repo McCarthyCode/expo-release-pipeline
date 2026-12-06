@@ -1,82 +1,85 @@
 # CLAUDE.md
 
-<!--
-From claude-code-starter. Claude Code reads this file at the start of every
-session, so it's where you tell the agent how your project works.
-
-How to fill it in:
-- Replace every TODO with what's true for your repo, and delete sections
-  that don't apply. Short and specific beats long and general: write the
-  exact commands, not "run the tests".
-- Write rules as instructions ("Run X before pushing", "Never edit Y").
-  Say why when it isn't obvious; the agent follows a reason better than a
-  bare rule.
-- Keep it current. When the agent gets something wrong, add the rule here.
-- Personal notes that shouldn't be committed go in CLAUDE.local.md
-  (add it to your .gitignore).
-- You can ask Claude Code to fill this in from what it can learn about the
-  repo. Review what it writes.
--->
-
 ## Project
 
-TODO: what this repo is and who uses it, in two or three sentences.
+Conduit, the [RealWorld](https://github.com/realworld-apps/realworld) Medium
+clone, built as one Expo app for Android, iOS and the web. It talks to a
+RealWorld API, by default the public demo at https://api.realworld.show/api.
+The repo also demonstrates a release pipeline: PR checks, then builds, a web
+deploy and over-the-air updates after a merge to main.
 
 ## Stack
 
-TODO: languages and versions, frameworks, databases, and the platforms you
-support. For example:
-
-- Python 3.12, FastAPI, PostgreSQL 16
-- Runs on Linux; developed on Linux and macOS
+- Expo SDK 58 (React Native 0.88, React 19), TypeScript, Expo Router
+  (file-based routes in `src/app/`)
+- Node 24 and npm (`package-lock.json`); jest with `jest-expo`; ESLint with
+  `eslint-config-expo`
+- Targets Android, iOS and the web (static export). Developed on Linux and
+  macOS.
+- The API base URL comes from `EXPO_PUBLIC_API_URL` (see `.env.example` and
+  `src/lib/config.ts`). Expo inlines it at build time, so changing it needs a
+  rebuild or a restart of `npx expo start`. Keep it configurable: never
+  hard-code the API host anywhere else.
 
 ## Layout
 
-TODO: the folders that matter and what lives in each. For example:
-
-- `src/`: the application
-- `tests/`: pytest; mirrors `src/`
-- `docs/`: user docs
+- `src/app/`: routes and layouts (every file is a screen; `_layout.tsx`
+  defines navigators). Nothing but routes goes here.
+- `src/lib/`: non-UI code such as config and the API client; tests sit next
+  to it in `__tests__/`.
+- `assets/`: app icons, splash image and favicon.
+- `.github/workflows/`: CI, the release-label and runbook checks, and the
+  release job.
+- `docs/runbooks/`: one runbook per PR.
 
 ## Commands
 
-TODO: the exact commands, from the repo root. For example:
+From the repo root:
 
 ```sh
-make install     # install dependencies
-make test        # run every test
-make lint        # lint and type-check
-make run         # start the app locally
+npm ci                          # install dependencies
+npx expo start                  # dev server (press a, i or w)
+npm run typecheck               # tsc --noEmit
+npm run lint                    # expo lint
+npm test                        # jest
+npx expo-doctor                 # dependency and config checks
+npx expo export --platform all  # bundle every platform into dist/
 ```
 
-Run the tests and the linter before you commit.
+Run typecheck, lint and tests before you commit. Add dependencies with
+`npx expo install <package>`, not `npm install`, so versions match the SDK.
 
 ## Conventions
 
-TODO: how code is written here. For example:
-
-- Code style: what the formatter and linter enforce, and anything they don't.
-- Tests: where they go, and what every change needs.
-- Branch names: for example `fix-login-timeout`.
-- Commit messages: for example an imperative subject under 72 characters.
+- Expo changes between SDKs: check the docs for SDK 58
+  (https://docs.expo.dev/versions/v58.0.0/) rather than memory before using an
+  Expo, EAS or React Native API.
+- `ios/` and `android/` are generated (Continuous Native Generation) and
+  ignored; configure native behaviour in `app.json` and config plugins.
+- Import app code with the `@/` alias (`@/lib/config`).
+- Tests: every change to `src/lib/` comes with jest tests.
+- Commit messages: an imperative subject under 72 characters.
+- EAS builds run only after a merge to main or by manual dispatch, never on
+  PRs, to save build quota.
+- No Apple or Google account IDs, emails or key files in the repo; EAS
+  credentials hold them.
 
 ## Pull requests
 
 `/pr` opens pull requests, `/runbook` writes their runbooks and `/review`
-reviews them, following this section. Change it to match how your repo
-works; every line but the last is optional.
+reviews them, following this section.
 
 - Base branch: the remote's default branch.
 - Runbooks: every PR gets one at `docs/runbooks/NNN.md`, where NNN is the PR
-  number zero-padded to 3 digits. (Delete this line if you don't use
-  runbooks; `/pr` then skips them unless `docs/runbooks/` exists.)
-- Labels: none. (Or, for example: "exactly one of `release:patch`,
-  `release:minor`, `release:major` or `release:none`".)
+  number zero-padded to 3 digits.
+- Labels: exactly one of `release:patch`, `release:minor` or
+  `release:major`; the release job bumps the version by the highest label
+  merged since the last tag.
+- Checks: "Exactly one release label" and "Runbook for this PR" are
+  required; CI (build, lint, tests) is advisory.
 - Agents never merge. Open the PR, push fixes, and stop; a human merges.
 
 ## Never
-
-TODO: add your own. These come with the starter:
 
 - Never merge a pull request, push to the default branch or force-push.
 - Never read or print secrets: `.env` files, keys, tokens, credentials.
@@ -87,6 +90,8 @@ TODO: add your own. These come with the starter:
   `.claude/hooks/`, `.claude/bot-identity.local.json` or the shipped skills
   in `.claude/skills/` (`pr`, `review`, `runbook`, `guardrail-blocked`); a
   human does.
+- Never put host or machine names, usernames, home paths, account IDs or
+  emails in anything committed or published.
 
 ## Agent setup
 
