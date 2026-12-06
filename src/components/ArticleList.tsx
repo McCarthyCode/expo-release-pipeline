@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { errorMessages } from '@/lib/api';
+import { errorMessages, type ApiClient } from '@/lib/api';
 import { pageCount, pageOffset, PAGE_SIZE } from '@/lib/pagination';
 import type { ArticleList as ArticleListData } from '@/lib/types';
-import { useResource } from '@/lib/useResource';
+import { useApiResource } from '@/lib/auth/useApiResource';
 
 import { ArticlePreview } from './ArticlePreview';
 import { ErrorList } from './ErrorList';
@@ -15,7 +15,7 @@ export interface ArticleListProps {
   /** Identifies the list (feed, tag, author...) without the page. */
   listKey: string;
   page: number;
-  load: (query: { limit: number; offset: number }) => Promise<ArticleListData>;
+  load: (api: ApiClient, query: { limit: number; offset: number }) => Promise<ArticleListData>;
   /** The href of a page of this list. */
   pageHref: (page: number) => string;
   /** Shown when the list is empty, inside `.empty-feed-message`. */
@@ -33,9 +33,9 @@ export function ArticleList({
   empty,
   enabled = true,
 }: ArticleListProps) {
-  const { data, error, loading, reload } = useResource(
+  const { data, error, loading, reload } = useApiResource(
     `${listKey}#${page}`,
-    () => load({ limit: PAGE_SIZE, offset: pageOffset(page) }),
+    (api) => load(api, { limit: PAGE_SIZE, offset: pageOffset(page) }),
     enabled,
   );
 

@@ -100,6 +100,31 @@ describe('createAuthStore', () => {
     expect(store.getSession().status).toBe('authenticated');
   });
 
+  it('keeps an unavailable session, token included, while a retry is in flight', async () => {
+    let answer: (user: typeof fakeUser) => void = () => undefined;
+    const getCurrentUser = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(503, { '': ['down'] }))
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const { store, token } = setup('stored', fakeClient({ getCurrentUser }));
+    await store.restore();
+    expect(store.getSession()).toEqual({ status: 'unavailable', token: 'stored', user: null });
+
+    const retrying = store.restore();
+    while (getCurrentUser.mock.calls.length < 2) {
+      await Promise.resolve();
+    }
+    expect(store.getSession().status).toBe('unavailable');
+    expect(token()).toBe('stored');
+    answer({ ...fakeUser, token: 'stored' });
+    await retrying;
+    expect(store.getSession()).toEqual({
+      status: 'authenticated',
+      token: 'stored',
+      user: { ...fakeUser, token: 'stored' },
+    });
+  });
+
   it('stops notifying after unsubscribe', async () => {
     const { store } = setup(null);
     const listener = jest.fn();

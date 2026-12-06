@@ -31,7 +31,8 @@ async function readToken(storage: TokenStorage): Promise<string | null> {
 /**
  * Restores the session from storage at launch: reads the token and asks the
  * server who it belongs to. A 4xx means the token is no good, so it is
- * removed; any other failure keeps it and reports `unavailable`.
+ * removed; any other failure keeps it and reports `unavailable`. If the
+ * server returns a different (refreshed) token, that one is stored.
  */
 export async function restoreSession(
   storage: TokenStorage,
@@ -43,6 +44,9 @@ export async function restoreSession(
   }
   try {
     const user = await api.getCurrentUser(token);
+    if (user.token && user.token !== token) {
+      await storage.set(user.token).catch(() => undefined);
+    }
     return signedIn(user, token);
   } catch (error) {
     if (error instanceof ApiError && error.isClientError) {

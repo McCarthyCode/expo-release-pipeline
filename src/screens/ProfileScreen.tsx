@@ -5,9 +5,8 @@ import { ErrorList } from '@/components/ErrorList';
 import { A, Box, Button, Img, Page, Txt } from '@/components/ui/primitives';
 import { colors } from '@/components/ui/theme';
 import { errorMessages } from '@/lib/api';
-import { useAuth } from '@/lib/auth/AuthProvider';
 import { pageHref } from '@/lib/pagination';
-import { useResource } from '@/lib/useResource';
+import { useApiResource } from '@/lib/auth/useApiResource';
 
 export type ProfileTab = 'articles' | 'favorites';
 
@@ -35,13 +34,12 @@ export function ProfileScreen({
   tab: ProfileTab;
   page: number;
 }) {
-  const { api } = useAuth();
   const {
     data: profile,
     error,
     loading,
     reload,
-  } = useResource(`profile:${username}`, () => api.getProfile(username));
+  } = useApiResource(`profile:${username}`, (api) => api.getProfile(username));
   const base = `/profile/${encodeURIComponent(username)}`;
   const tabPath = tab === 'favorites' ? `${base}/favorites` : base;
 
@@ -100,7 +98,7 @@ export function ProfileScreen({
             <ArticleList
               listKey={`${tab}:${username}`}
               page={page}
-              load={(query) =>
+              load={(api, query) =>
                 api.listArticles(
                   tab === 'favorites'
                     ? { ...query, favorited: username }

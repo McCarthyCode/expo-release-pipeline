@@ -167,7 +167,7 @@ export function createApiClient(options: ApiClientOptions) {
       text = await response.text();
     } catch {
       throw new ApiError(0, {
-        [GENERAL_ERROR]: ["Couldn't reach the server. Check your connection and try again."],
+        [GENERAL_ERROR]: ['Unable to connect to the server. Check your connection and try again.'],
       });
     }
 

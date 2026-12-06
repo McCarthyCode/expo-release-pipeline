@@ -6,7 +6,7 @@ import { A, Box, Page, Txt } from '@/components/ui/primitives';
 import { colors } from '@/components/ui/theme';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { pageHref } from '@/lib/pagination';
-import { useResource } from '@/lib/useResource';
+import { useApiResource } from '@/lib/auth/useApiResource';
 
 export type HomeFeed = { kind: 'global' } | { kind: 'following' } | { kind: 'tag'; tag: string };
 
@@ -33,8 +33,7 @@ function FeedTab({
 }
 
 function PopularTags() {
-  const { api } = useAuth();
-  const { data, error, loading } = useResource('tags', () => api.getTags());
+  const { data, error, loading } = useApiResource('tags', (api) => api.getTags());
   let content: React.ReactNode;
   if (loading) {
     content = <Txt ns={styles.muted}>Loading tags...</Txt>;
@@ -69,7 +68,7 @@ function PopularTags() {
 
 /** Home: Your Feed (signed in), Global Feed and a tag's feed, with popular tags. */
 export function HomeScreen({ feed, page }: { feed: HomeFeed; page: number }) {
-  const { api, status } = useAuth();
+  const { status } = useAuth();
   const signedIn = status === 'authenticated' || status === 'unavailable';
 
   if (feed.kind === 'following' && status === 'unauthenticated') {
@@ -83,7 +82,7 @@ export function HomeScreen({ feed, page }: { feed: HomeFeed; page: number }) {
         listKey="following"
         page={page}
         enabled={signedIn}
-        load={(query) => api.feed(query)}
+        load={(api, query) => api.feed(query)}
         pageHref={(n) => pageHref('/', n, { feed: 'following' })}
         empty={
           <Txt ns={styles.muted}>
@@ -102,7 +101,7 @@ export function HomeScreen({ feed, page }: { feed: HomeFeed; page: number }) {
       <ArticleList
         listKey={`tag:${feed.tag}`}
         page={page}
-        load={(query) => api.listArticles({ ...query, tag: feed.tag })}
+        load={(api, query) => api.listArticles({ ...query, tag: feed.tag })}
         pageHref={(n) => pageHref(path, n)}
       />
     );
@@ -111,7 +110,7 @@ export function HomeScreen({ feed, page }: { feed: HomeFeed; page: number }) {
       <ArticleList
         listKey="global"
         page={page}
-        load={(query) => api.listArticles(query)}
+        load={(api, query) => api.listArticles(query)}
         pageHref={(n) => pageHref('/', n)}
       />
     );

@@ -42,9 +42,12 @@ export function createAuthStore({ storage, createClient }: AuthStoreOptions) {
         listeners.delete(listener);
       };
     },
-    /** Reads the stored token and checks it with the server. */
+    /**
+     * Reads the stored token and checks it with the server. The current
+     * session stays as it is meanwhile: `loading` at launch, `unavailable`
+     * (with its token, so requests keep sending it) during a retry.
+     */
     async restore() {
-      set(LOADING);
       const started = generation;
       const next = await restoreSession(storage, api);
       if (generation === started) {

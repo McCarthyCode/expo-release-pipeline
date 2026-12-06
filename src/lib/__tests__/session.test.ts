@@ -15,14 +15,24 @@ describe('restoreSession', () => {
   });
 
   it('signs in with the stored token when the server accepts it', async () => {
-    const api = userApi(async () => ({ ...fakeUser, token: 'refreshed' }));
-    const session = await restoreSession(memoryStorage('stored'), api);
+    const storage = memoryStorage('stored');
+    const api = userApi(async () => ({ ...fakeUser, token: 'stored' }));
+    const session = await restoreSession(storage, api);
     expect(api.getCurrentUser).toHaveBeenCalledWith('stored');
     expect(session).toEqual({
       status: 'authenticated',
-      token: 'refreshed',
-      user: { ...fakeUser, token: 'refreshed' },
+      token: 'stored',
+      user: { ...fakeUser, token: 'stored' },
     });
+    expect(storage.set).not.toHaveBeenCalled();
+  });
+
+  it('stores a refreshed token the server returns', async () => {
+    const storage = memoryStorage('stored');
+    const api = userApi(async () => ({ ...fakeUser, token: 'refreshed' }));
+    const session = await restoreSession(storage, api);
+    expect(session.token).toBe('refreshed');
+    expect(storage.peek()).toBe('refreshed');
   });
 
   it.each([400, 401, 403, 404, 422])('drops the token on a %i', async (status) => {

@@ -10,7 +10,7 @@ import { errorMessages } from '@/lib/api';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { formatDate } from '@/lib/format';
 import type { Comment } from '@/lib/types';
-import { useResource } from '@/lib/useResource';
+import { useApiResource } from '@/lib/auth/useApiResource';
 
 function CommentCard({ comment }: { comment: Comment }) {
   const profileHref = `/profile/${encodeURIComponent(comment.author.username)}`;
@@ -39,8 +39,8 @@ function CommentCard({ comment }: { comment: Comment }) {
 }
 
 function Comments({ slug }: { slug: string }) {
-  const { api, status } = useAuth();
-  const { data, error, loading, reload } = useResource(`comments:${slug}`, () =>
+  const { status } = useAuth();
+  const { data, error, loading, reload } = useApiResource(`comments:${slug}`, (api) =>
     api.getComments(slug),
   );
 
@@ -72,13 +72,12 @@ function Comments({ slug }: { slug: string }) {
 
 /** An article with its rendered markdown body and its comments (read-only). */
 export function ArticleScreen({ slug }: { slug: string }) {
-  const { api } = useAuth();
   const {
     data: article,
     error,
     loading,
     reload,
-  } = useResource(`article:${slug}`, () => api.getArticle(slug));
+  } = useApiResource(`article:${slug}`, (api) => api.getArticle(slug));
 
   if (loading || !article) {
     return (

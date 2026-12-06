@@ -115,7 +115,7 @@ describe('createApiClient errors', () => {
     const error = await failure(new TypeError('Failed to fetch'));
     expect(error.status).toBe(0);
     expect(error.isClientError).toBe(false);
-    expect(error.messages[0]).toMatch(/Couldn't reach the server/);
+    expect(error.messages[0]).toMatch(/^Unable to connect/);
   });
 
   it('describes a server error without an errors object', async () => {
