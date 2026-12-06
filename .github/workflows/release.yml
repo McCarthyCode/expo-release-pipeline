@@ -2,10 +2,13 @@
 # ("Pull requests") for the label convention.
 #
 # The version is the latest vX.Y.Z tag with one part bumped. Every PR carries one
-# of "release:patch", "release:minor" or "release:major" (release-label.yml checks
-# this); a push with no labelled PR behind it is a patch.
+# of "release:patch", "release:minor", "release:major" or "release:none"
+# (release-label.yml checks this); a merged PR without one, or a push with no
+# merged PR behind it, counts as a patch.
 # The highest label across every PR merged since the latest tag wins, so a
-# label still counts when its own run was skipped.
+# label still counts when its own run was skipped. "release:none" asks for no
+# bump: when every PR merged since the latest tag has it, the run publishes
+# nothing and passes.
 # The release notes are GitHub's generated notes since the previous tag.
 #
 # The job writes only a tag and a release, with the workflow's own token. It
@@ -92,16 +95,35 @@ jobs:
                 --jq '.[] | select(.merged_at != null and .base.ref == "main") | "\(.number) \([.labels[].name] | join(","))"'
             done | sort -un)
 
-            bump="patch"
+            # Rank each PR's label: none 0, patch 1, minor 2, major 3. A PR
+            # with no release label counts as a patch.
+            rank=-1
             while read -r number labels; do
               [ -n "$number" ] || continue
               prs="$prs #$number"
               case ",$labels," in
-                *,release:major,*) bump="major" ;;
-                *,release:minor,*) [ "$bump" = major ] || bump="minor" ;;
-                *,release:patch,*) ;;  # already the floor
+                *,release:major,*) r=3 ;;
+                *,release:minor,*) r=2 ;;
+                *,release:none,*) r=0 ;;
+                *) r=1 ;;
               esac
+              [ "$r" -le "$rank" ] || rank=$r
             done <<<"$merged"
+
+            case $rank in
+              3) bump="major" ;;
+              2) bump="minor" ;;
+              0)
+                echo "::notice::Every PR merged since ${latest:-the start} is labelled release:none;${prs:+ PRs:$prs;} nothing to release."
+                {
+                  echo "### No release"
+                  echo
+                  echo "- Commit: \`$SHA\`"
+                  echo "- Every PR merged since ${latest:-the start} is labelled release:none (PRs:$prs)."
+                } >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              *) bump="patch" ;;  # 1, or -1 for a push with no merged PR behind it
+            esac
           fi
 
           IFS=. read -r major minor patch <<<"${latest#v}"

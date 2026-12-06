@@ -72,9 +72,11 @@ reviews them, following this section.
 - Base branch: the remote's default branch.
 - Runbooks: every PR gets one at `docs/runbooks/NNN.md`, where NNN is the PR
   number zero-padded to 3 digits.
-- Labels: exactly one of `release:patch`, `release:minor` or
-  `release:major`; the release job bumps the version by the highest label
-  merged since the last tag.
+- Labels: exactly one of `release:patch`, `release:minor`,
+  `release:major` or `release:none`. The release job bumps the version by
+  the highest label merged since the last tag; `release:none` (docs, CI or
+  agent setup only, say) asks for no bump, and when every PR since the last
+  tag has it, no release is made.
 - Checks: "Exactly one release label" and "Runbook for this PR" are
   required; CI (build, lint, tests) is advisory.
 - Agents never merge. Open the PR, push fixes, and stop; a human merges.
