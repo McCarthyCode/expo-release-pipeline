@@ -1,23 +1,15 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 
-import { API_URL } from '@/lib/config';
+import { parsePage } from '@/lib/pagination';
+import { HomeScreen } from '@/screens/HomeScreen';
 
-export default function HomeScreen() {
+/** `/` (Global Feed) and `/?feed=following` (Your Feed), with `?page=N`. */
+export default function HomeRoute() {
+  const { feed, page } = useLocalSearchParams<{ feed?: string; page?: string }>();
   return (
-    <View style={styles.container}>
-      <View style={styles.banner}>
-        <Text style={styles.logo}>conduit</Text>
-        <Text style={styles.tagline}>A place to share your knowledge.</Text>
-      </View>
-      <Text style={styles.note}>API: {API_URL}</Text>
-    </View>
+    <HomeScreen
+      feed={{ kind: feed === 'following' ? 'following' : 'global' }}
+      page={parsePage(page)}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  banner: { backgroundColor: '#5CB85C', paddingVertical: 32, alignItems: 'center' },
-  logo: { color: '#fff', fontSize: 40, fontWeight: '700' },
-  tagline: { color: '#fff', fontSize: 18, marginTop: 8 },
-  note: { color: '#999', fontSize: 12, margin: 16 },
-});
