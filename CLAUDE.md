@@ -27,6 +27,15 @@ deploy and over-the-air updates after a merge to main.
   defines navigators). Nothing but routes goes here.
 - `src/lib/`: non-UI code such as config and the API client; tests sit next
   to it in `__tests__/`.
+- `src/screens/`: one component per screen, rendered by the routes.
+- `src/components/`: shared UI. Write it with the primitives in
+  `src/components/ui/` (`Box`, `Txt`, `A`, `Img`, `Field`, `Button`, `Form`,
+  `Page`): on the web they render the RealWorld templates' HTML elements and
+  classes (`className`), styled by `public/styles.css`, so the RealWorld e2e
+  selectors match; natively they render React Native views styled by `ns`.
+  Platform-specific files use `.web.tsx`.
+- `public/`: files served as-is on the web (the Conduit theme, the default
+  avatar).
 - `assets/`: app icons, splash image and favicon.
 - `.github/workflows/`: CI, the release-label and runbook checks, and the
   release job.

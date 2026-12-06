@@ -1,0 +1,69 @@
+import type { ApiClient } from '../api';
+import type { User } from '../types';
+import { restoreSession, signedIn, SIGNED_OUT, type Session } from './session';
+import type { TokenStorage } from './tokenStorage.types';
+
+export const LOADING: Session = { status: 'loading', token: null, user: null };
+
+export interface AuthStoreOptions {
+  storage: TokenStorage;
+  /** Builds the API client; it reads the token through `getToken`. */
+  createClient: (getToken: () => string | null) => ApiClient;
+}
+
+/**
+ * The session outside React: the provider subscribes to it with
+ * useSyncExternalStore, and the API client reads the token from it.
+ */
+export function createAuthStore({ storage, createClient }: AuthStoreOptions) {
+  let session: Session = LOADING;
+  // Bumped by every change, so a slow restore can't overwrite a later sign-in.
+  let generation = 0;
+  const listeners = new Set<() => void>();
+  const api = createClient(() => session.token);
+
+  function set(next: Session) {
+    generation += 1;
+    session = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  async function finish(user: User) {
+    await storage.set(user.token);
+    set(signedIn(user, user.token));
+  }
+
+  return {
+    api,
+    getSession: () => session,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    /** Reads the stored token and checks it with the server. */
+    async restore() {
+      set(LOADING);
+      const started = generation;
+      const next = await restoreSession(storage, api);
+      if (generation === started) {
+        set(next);
+      }
+    },
+    /** Throws an ApiError with the server's validation errors. */
+    async login(email: string, password: string) {
+      await finish(await api.login(email, password));
+    },
+    /** Throws an ApiError with the server's validation errors. */
+    async register(username: string, email: string, password: string) {
+      await finish(await api.register(username, email, password));
+    },
+    async logout() {
+      set(SIGNED_OUT);
+      await storage.remove();
+    },
+  };
+}
+
+export type AuthStore = ReturnType<typeof createAuthStore>;
