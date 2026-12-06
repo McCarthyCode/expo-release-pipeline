@@ -96,7 +96,8 @@ jobs:
             done | sort -un)
 
             # Rank each PR's label: none 0, patch 1, minor 2, major 3. A PR
-            # with no release label counts as a patch.
+            # with several release labels takes the highest; one with no
+            # release label counts as a patch.
             rank=-1
             while read -r number labels; do
               [ -n "$number" ] || continue
@@ -104,6 +105,7 @@ jobs:
               case ",$labels," in
                 *,release:major,*) r=3 ;;
                 *,release:minor,*) r=2 ;;
+                *,release:patch,*) r=1 ;;
                 *,release:none,*) r=0 ;;
                 *) r=1 ;;
               esac
