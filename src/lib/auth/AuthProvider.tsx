@@ -11,9 +11,9 @@ import {
 import { createApiClient, type ApiClient, type UserUpdate } from '../api';
 import { API_URL } from '../config';
 import type { User } from '../types';
-import { installDebugInterface } from './debug';
+import { debugView, installDebugInterface } from './debug';
 import type { Session } from './session';
-import { createAuthStore, LOADING, type AuthStoreOptions } from './store';
+import { createAuthStore, LOADING, type AuthStore, type AuthStoreOptions } from './store';
 import { tokenStorage } from './tokenStorage';
 
 export interface AuthContextValue extends Session {
@@ -39,6 +39,18 @@ const defaults: AuthStoreOptions = {
 
 const serverSnapshot = () => LOADING;
 
+/** The mounted provider's store, for the debug interface. */
+let currentStore: AuthStore | null = null;
+
+// Web: installed when the bundle runs, before React renders, so the e2e suite
+// can read it straight after a page load or reload. A no-op elsewhere.
+installDebugInterface(
+  debugView(
+    () => currentStore?.getSession() ?? null,
+    () => tokenStorage.peek?.() ?? null,
+  ),
+);
+
 export interface AuthProviderProps extends Partial<AuthStoreOptions> {
   children: ReactNode;
 }
@@ -52,15 +64,14 @@ export function AuthProvider({ children, ...options }: AuthProviderProps) {
     void store.restore();
   }, [store]);
 
-  useEffect(
-    () =>
-      installDebugInterface({
-        getToken: () => store.getSession().token,
-        getAuthState: () => store.getSession().status,
-        getCurrentUser: () => store.getSession().user,
-      }),
-    [store],
-  );
+  useEffect(() => {
+    currentStore = store;
+    return () => {
+      if (currentStore === store) {
+        currentStore = null;
+      }
+    };
+  }, [store]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

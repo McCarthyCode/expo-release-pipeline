@@ -22,4 +22,5 @@ export const tokenStorage: TokenStorage = {
   remove: async () => {
     storage()?.removeItem(TOKEN_KEY);
   },
+  peek: () => storage()?.getItem(TOKEN_KEY) ?? null,
 };

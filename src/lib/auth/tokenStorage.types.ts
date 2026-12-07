@@ -8,4 +8,6 @@ export interface TokenStorage {
   get(): Promise<string | null>;
   set(token: string): Promise<void>;
   remove(): Promise<void>;
+  /** Web only: the stored token, read synchronously (for the debug interface). */
+  peek?(): string | null;
 }

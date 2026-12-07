@@ -188,24 +188,6 @@ describe('createAuthStore', () => {
     expect(storage.peek()).toBeNull();
   });
 
-  it('shows the stored token while the server is still being asked', async () => {
-    let answer: () => void = () => undefined;
-    const client = fakeClient({
-      getCurrentUser: jest.fn(
-        () => new Promise<typeof fakeUser>((resolve) => (answer = () => resolve(fakeUser))),
-      ),
-    });
-    const { store } = setup('stored', client);
-    const restoring = store.restore();
-    while ((client.getCurrentUser as jest.Mock).mock.calls.length === 0) {
-      await Promise.resolve();
-    }
-    expect(store.getSession()).toEqual({ status: 'loading', token: 'stored', user: null });
-    answer();
-    await restoring;
-    expect(store.getSession().status).toBe('authenticated');
-  });
-
   it('stops notifying after unsubscribe', async () => {
     const { store } = setup(null);
     const listener = jest.fn();

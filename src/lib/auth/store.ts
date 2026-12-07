@@ -48,15 +48,6 @@ export function createAuthStore({ storage, createClient }: AuthStoreOptions) {
      * (with its token, so requests keep sending it) during a retry.
      */
     async restore() {
-      if (session.status === 'loading') {
-        // At launch, expose the stored token at once (still `loading`), so
-        // window.__conduit_debug__.getToken() sees it right after a reload.
-        const before = generation;
-        const stored = await storage.get().catch(() => null);
-        if (stored && generation === before) {
-          set({ status: 'loading', token: stored, user: null });
-        }
-      }
       const started = generation;
       const next = await restoreSession(storage, api);
       if (generation === started) {
