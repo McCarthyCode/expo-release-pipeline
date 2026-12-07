@@ -100,7 +100,9 @@ export function ProfileScreen({
 
   return (
     <Page className="profile-page">
-      <Box className="user-info" ns={styles.userInfo}>
+      {/* `.user-info` only once there is a user to show: the e2e suite expects
+          exactly one of `.profile-page, .user-info` while loading or failing. */}
+      <Box className={profile ? 'user-info' : 'user-info-status'} ns={styles.userInfo}>
         <Box className="container">
           <Box className="row">
             <Box className="col-xs-12 col-md-10 offset-md-1" ns={styles.center}>

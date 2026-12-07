@@ -13,6 +13,7 @@ import { useSignInFirst } from '@/components/useSignInFirst';
 import { errorMessages } from '@/lib/api';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useApiResource } from '@/lib/auth/useApiResource';
+import { useCommentList } from '@/lib/comments';
 import { confirmAction } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { isOwn, useFavorite, useFollow, type Updater } from '@/lib/social';
@@ -113,7 +114,7 @@ function Comments({ slug }: { slug: string }) {
   const { data, error, loading, reload } = useApiResource(`comments:${slug}`, (api) =>
     api.getComments(slug),
   );
-  const [comments, setComments] = useLocalCopy(data);
+  const { comments, add, remove: forget } = useCommentList(data);
   const remove = useAction();
   const [deleting, setDeleting] = useState<number | null>(null);
 
@@ -122,7 +123,7 @@ function Comments({ slug }: { slug: string }) {
     void remove
       .run(async () => {
         await api.deleteComment(slug, id);
-        setComments((list) => list?.filter((comment) => comment.id !== id));
+        forget(id);
       })
       .finally(() => setDeleting(null));
   };
@@ -130,12 +131,7 @@ function Comments({ slug }: { slug: string }) {
   return (
     <Box className="row">
       <Box className="col-xs-12 col-md-8 offset-md-2">
-        {status === 'authenticated' && user ? (
-          <CommentForm
-            slug={slug}
-            onPosted={(comment) => setComments((list) => [comment, ...(list ?? [])])}
-          />
-        ) : null}
+        {status === 'authenticated' && user ? <CommentForm slug={slug} onPosted={add} /> : null}
         {status === 'unauthenticated' ? (
           <Txt tag="p" ns={styles.signInPrompt}>
             <A href="/login">Sign in</A> or <A href="/register">sign up</A> to add comments on this
@@ -144,7 +140,7 @@ function Comments({ slug }: { slug: string }) {
         ) : null}
         <ErrorList messages={remove.errors} />
         {loading ? <Txt ns={styles.muted}>Loading comments...</Txt> : null}
-        {!loading && (error !== undefined || !comments) ? (
+        {!loading && (error !== undefined || !data) ? (
           <>
             <ErrorList messages={errorMessages(error)} />
             <Button className="btn btn-sm btn-outline-primary" onPress={reload}>
@@ -281,7 +277,7 @@ function LoadedArticle({ loaded }: { loaded: Article }) {
         <Box className="article-actions">
           <ArticleMeta article={article}>{actions}</ArticleMeta>
         </Box>
-        <Comments slug={article.slug} />
+        <Comments key={article.slug} slug={article.slug} />
       </Box>
     </Page>
   );

@@ -27,9 +27,14 @@ npx playwright install chromium
 npx playwright test
 ```
 
-Playwright starts `npx expo serve` on port 8081 (set `E2E_PORT` for another)
-unless one is already running. `npx playwright show-report` opens the HTML
-report.
+Playwright starts `serve.mjs` on port 8081 (set `E2E_PORT` for another)
+unless a server is already running there. `npx playwright show-report` opens
+the HTML report.
+
+`serve.mjs` serves `dist/` the way a static host with Expo Router's rewrites
+does: a direct request for a dynamic route such as `/article/some-slug` gets
+the exported `article/[slug].html`. `npx expo serve` answers 404 for those,
+and the suite loads them directly all the time (reloads, `page.goto`).
 
 The suite signs up a fresh user for each test on the demo API; nothing here
 holds an account or a secret. The `e2e` workflow
