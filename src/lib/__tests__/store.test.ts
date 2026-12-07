@@ -8,6 +8,7 @@ function fakeClient(overrides: Partial<ApiClient> = {}) {
     getCurrentUser: jest.fn(async () => fakeUser),
     login: jest.fn(async () => fakeUser),
     register: jest.fn(async () => fakeUser),
+    updateUser: jest.fn(async () => ({ ...fakeUser, bio: 'New bio' })),
     ...overrides,
   } as unknown as ApiClient;
 }
@@ -123,6 +124,68 @@ describe('createAuthStore', () => {
       token: 'stored',
       user: { ...fakeUser, token: 'stored' },
     });
+  });
+
+  it('updates the user: the session takes the reply, the token stays', async () => {
+    const { store, storage, client } = setup(fakeUser.token);
+    await store.restore();
+    storage.set.mockClear();
+    const saved = await store.updateUser({ bio: 'New bio' });
+    expect(client.updateUser).toHaveBeenCalledWith({ bio: 'New bio' });
+    expect(saved.bio).toBe('New bio');
+    expect(store.getSession()).toEqual({
+      status: 'authenticated',
+      token: fakeUser.token,
+      user: { ...fakeUser, bio: 'New bio' },
+    });
+    expect(storage.set).not.toHaveBeenCalled();
+  });
+
+  it('stores a new token from the update reply', async () => {
+    const client = fakeClient({
+      updateUser: jest.fn(async () => ({ ...fakeUser, username: 'renamed', token: 'new.jwt' })),
+    });
+    const { store, storage, token } = setup(fakeUser.token, client);
+    await store.restore();
+    await store.updateUser({ username: 'renamed' });
+    expect(storage.peek()).toBe('new.jwt');
+    expect(token()).toBe('new.jwt');
+    expect(store.getSession().user?.username).toBe('renamed');
+  });
+
+  it('keeps the token when the update reply has none', async () => {
+    const client = fakeClient({ updateUser: jest.fn(async () => ({ ...fakeUser, token: '' })) });
+    const { store, token } = setup(fakeUser.token, client);
+    await store.restore();
+    await store.updateUser({ bio: 'x' });
+    expect(token()).toBe(fakeUser.token);
+  });
+
+  it('leaves the session as it was when the update fails', async () => {
+    const error = new ApiError(422, { username: ['has already been taken'] });
+    const client = fakeClient({ updateUser: jest.fn().mockRejectedValue(error) });
+    const { store } = setup(fakeUser.token, client);
+    await store.restore();
+    const before = store.getSession();
+    await expect(store.updateUser({ username: 'taken' })).rejects.toBe(error);
+    expect(store.getSession()).toBe(before);
+  });
+
+  it("doesn't let an update finishing after logout sign the user back in", async () => {
+    let finish: () => void = () => undefined;
+    const client = fakeClient({
+      updateUser: jest.fn(
+        () => new Promise<typeof fakeUser>((resolve) => (finish = () => resolve(fakeUser))),
+      ),
+    });
+    const { store, storage } = setup(fakeUser.token, client);
+    await store.restore();
+    const updating = store.updateUser({ bio: 'x' });
+    await store.logout();
+    finish();
+    await updating;
+    expect(store.getSession().status).toBe('unauthenticated');
+    expect(storage.peek()).toBeNull();
   });
 
   it('stops notifying after unsubscribe', async () => {

@@ -45,3 +45,8 @@ example
 # Claude Code: personal notes and agent worktrees stay local
 CLAUDE.local.md
 .claude/worktrees/
+
+# e2e: the fetched RealWorld suite and Playwright's output
+/e2e/realworld/
+/e2e/test-results/
+/e2e/playwright-report/

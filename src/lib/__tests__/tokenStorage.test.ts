@@ -64,7 +64,9 @@ describe('web token storage (localStorage)', () => {
     await webStorage.set('t2');
     expect(storage.items.get('jwtToken')).toBe('t2');
     await expect(webStorage.get()).resolves.toBe('t2');
+    expect(webStorage.peek?.()).toBe('t2');
     await webStorage.remove();
+    expect(webStorage.peek?.()).toBeNull();
     expect(storage.items.has('jwtToken')).toBe(false);
   });
 
@@ -73,6 +75,7 @@ describe('web token storage (localStorage)', () => {
     await expect(webStorage.get()).resolves.toBeNull();
     await expect(webStorage.set('t3')).resolves.toBeUndefined();
     await expect(webStorage.remove()).resolves.toBeUndefined();
+    expect(webStorage.peek?.()).toBeNull();
   });
 
   it('does nothing when the browser refuses access', async () => {

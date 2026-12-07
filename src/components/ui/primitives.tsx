@@ -13,6 +13,7 @@ import type {
   ButtonProps,
   FieldProps,
   FormProps,
+  IconProps,
   ImgProps,
   PageProps,
   TxtProps,
@@ -104,23 +105,71 @@ export function Img({ src, size, ns }: ImgProps) {
   return <Image source={{ uri }} style={style} accessibilityIgnoresInvertColors />;
 }
 
-export function Field({ type = 'text', placeholder, value, onChangeText, disabled }: FieldProps) {
+const CONTENT_TYPES = {
+  text: 'username',
+  email: 'emailAddress',
+  password: 'password',
+  url: 'URL',
+} as const;
+
+export function Field({
+  type = 'text',
+  placeholder,
+  value,
+  onChangeText,
+  disabled,
+  rows,
+  large = true,
+  onSubmitEditing,
+  autoComplete,
+  sentences,
+}: FieldProps) {
+  const multiline = rows !== undefined;
   return (
     <TextInput
-      style={styles.input}
+      style={[
+        styles.input,
+        !large && styles.smallInput,
+        multiline && { minHeight: rows * 22 + 24, textAlignVertical: 'top' },
+      ]}
       placeholder={placeholder}
       placeholderTextColor={colors.muted}
       value={value}
       onChangeText={onChangeText}
       editable={!disabled}
+      multiline={multiline}
       secureTextEntry={type === 'password'}
-      autoCapitalize="none"
-      autoCorrect={false}
-      keyboardType={type === 'email' ? 'email-address' : 'default'}
+      autoCapitalize={sentences ? 'sentences' : 'none'}
+      autoCorrect={!!sentences}
+      keyboardType={type === 'email' ? 'email-address' : type === 'url' ? 'url' : 'default'}
       textContentType={
-        type === 'password' ? 'password' : type === 'email' ? 'emailAddress' : 'username'
+        // Multi-line fields (bio, body, comments) and fields marked "off" get
+        // no hint, so iOS doesn't offer saved usernames there.
+        multiline || autoComplete === 'off'
+          ? 'none'
+          : autoComplete === 'new-password'
+            ? 'newPassword'
+            : CONTENT_TYPES[type]
       }
+      onSubmitEditing={multiline ? undefined : onSubmitEditing}
+      submitBehavior={onSubmitEditing && !multiline ? 'submit' : undefined}
     />
+  );
+}
+
+/** Natively an icon shows as its glyph; without one (decoration) it is left out. */
+export function Icon({ onPress, label, glyph, ns }: IconProps) {
+  if (!glyph) {
+    return null;
+  }
+  const text = <Text style={[styles.text, styles.glyph, ns]}>{glyph}</Text>;
+  if (!onPress) {
+    return text;
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress}>
+      {text}
+    </Pressable>
   );
 }
 
@@ -162,6 +211,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: 14,
   },
+  smallInput: { fontSize: 16, paddingVertical: 10 },
+  glyph: { color: colors.muted },
   button: {
     alignSelf: 'flex-end',
     backgroundColor: colors.primary,

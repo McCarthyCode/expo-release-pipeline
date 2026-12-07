@@ -1,4 +1,4 @@
-import type { Article, Profile, User } from '../types';
+import type { Article, Comment, Profile, User } from '../types';
 
 /** A fetch Response stand-in: the client reads only ok, status and text(). */
 export function reply(status: number, body: unknown): Response {
@@ -36,4 +36,12 @@ export const fakeArticle: Article = {
   favorited: false,
   favoritesCount: 3,
   author: fakeProfile,
+};
+
+export const fakeComment: Comment = {
+  id: 7,
+  createdAt: '2016-02-18T03:22:56.637Z',
+  updatedAt: '2016-02-18T03:22:56.637Z',
+  body: 'Nice post.',
+  author: { username: 'reader', bio: null, image: null, following: false },
 };

@@ -1,5 +1,5 @@
 import type { User } from '../types';
-import type { AuthStatus } from './session';
+import type { AuthStatus, Session } from './session';
 
 /**
  * The `window.__conduit_debug__` interface the RealWorld e2e suite reads
@@ -28,5 +28,28 @@ export function installDebugInterface(debug: ConduitDebug, target: typeof global
     if (target.__conduit_debug__ === debug) {
       delete target.__conduit_debug__;
     }
+  };
+}
+
+/**
+ * The debug interface over the current session, or null before the app has
+ * created one. Until the session is restored, `getToken` reads the stored
+ * token directly (`peekToken`), so it answers right after a reload, before
+ * React has rendered or the server has been asked.
+ */
+export function debugView(
+  getSession: () => Session | null,
+  peekToken: () => string | null,
+): ConduitDebug {
+  return {
+    getToken: () => {
+      const session = getSession();
+      if (!session || session.status === 'loading') {
+        return session?.token ?? peekToken();
+      }
+      return session.token;
+    },
+    getAuthState: () => getSession()?.status ?? 'loading',
+    getCurrentUser: () => getSession()?.user ?? null,
   };
 }

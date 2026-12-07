@@ -29,16 +29,19 @@ deploy and over-the-air updates after a merge to main.
   to it in `__tests__/`.
 - `src/screens/`: one component per screen, rendered by the routes.
 - `src/components/`: shared UI. Write it with the primitives in
-  `src/components/ui/` (`Box`, `Txt`, `A`, `Img`, `Field`, `Button`, `Form`,
-  `Page`): on the web they render the RealWorld templates' HTML elements and
+  `src/components/ui/` (`Box`, `Txt`, `A`, `Img`, `Icon`, `Field`, `Button`,
+  `Form`, `Page`): on the web they render the RealWorld templates' HTML elements and
   classes (`className`), styled by `public/styles.css`, so the RealWorld e2e
   selectors match; natively they render React Native views styled by `ns`.
   Platform-specific files use `.web.tsx`.
 - `public/`: files served as-is on the web (the Conduit theme, the default
   avatar).
 - `assets/`: app icons, splash image and favicon.
-- `.github/workflows/`: CI, the release-label and runbook checks, and the
-  release job.
+- `.github/workflows/`: CI, the RealWorld e2e suite, the release-label and
+  runbook checks, and the release job.
+- `e2e/`: a separate npm package that fetches RealWorld's Playwright suite at
+  a pinned commit and runs it against the web export (see `e2e/README.md`).
+  Root typecheck, lint and jest leave it out.
 - `docs/runbooks/`: one runbook per PR.
 
 ## Commands
@@ -70,8 +73,8 @@ Run typecheck, lint and tests before you commit. Add dependencies with
 - Commit messages: an imperative subject under 72 characters.
 - README: the title is the project name in Title Case
   (`# Expo Release Pipeline`), never the repo slug. Keep the shields.io badge
-  row under it (CI, release, latest release, license, platforms, Expo SDK,
-  Node), and update its badges when the stack or workflows change.
+  row under it (CI, e2e, release, latest release, license, platforms, Expo
+  SDK, Node), and update its badges when the stack or workflows change.
 - EAS builds run only after a merge to main or by manual dispatch, never on
   PRs, to save build quota.
 - No Apple or Google account IDs, emails or key files in the repo; EAS

@@ -1,5 +1,5 @@
 import { ApiError, createApiClient, formatErrors, GENERAL_ERROR, parseErrorBody } from '../api';
-import { fakeArticle, fakeProfile, fakeUser, reply } from '../__fixtures__/api';
+import { fakeArticle, fakeComment, fakeProfile, fakeUser, reply } from '../__fixtures__/api';
 
 const BASE = 'https://api.test/api';
 
@@ -85,6 +85,111 @@ describe('createApiClient requests', () => {
     await expect(api.getCurrentUser('stored')).resolves.toEqual(fakeUser);
     expect(call().url).toBe(`${BASE}/user`);
     expect(call().headers.Authorization).toBe('Token stored');
+  });
+});
+
+describe('createApiClient writes', () => {
+  const input = { title: 'T', description: 'D', body: 'B', tagList: [] };
+
+  it('creates, updates and deletes an article', async () => {
+    const { api, call } = setup(
+      [reply(201, { article: fakeArticle }), reply(200, { article: fakeArticle }), reply(204, '')],
+      'jwt',
+    );
+    await expect(api.createArticle(input)).resolves.toEqual(fakeArticle);
+    await expect(api.updateArticle('a b', input)).resolves.toEqual(fakeArticle);
+    await expect(api.deleteArticle('a b')).resolves.toBeUndefined();
+    expect(call(0).url).toBe(`${BASE}/articles`);
+    expect(call(0).init.method).toBe('POST');
+    expect(JSON.parse(call(0).init.body as string)).toEqual({ article: input });
+    expect(call(1).url).toBe(`${BASE}/articles/a%20b`);
+    expect(call(1).init.method).toBe('PUT');
+    // An edit that removes every tag still sends tagList: [].
+    expect(JSON.parse(call(1).init.body as string).article.tagList).toEqual([]);
+    expect(call(2).url).toBe(`${BASE}/articles/a%20b`);
+    expect(call(2).init.method).toBe('DELETE');
+    expect(call(2).init.body).toBeUndefined();
+    expect(call(2).headers.Authorization).toBe('Token jwt');
+  });
+
+  it('accepts any 2xx for a delete, with or without a body', async () => {
+    const { api } = setup([reply(200, {}), reply(200, 'not json'), reply(202, '')]);
+    await expect(api.deleteArticle('x')).resolves.toBeUndefined();
+    await expect(api.deleteComment('x', 1)).resolves.toBeUndefined();
+    await expect(api.deleteComment('x', 2)).resolves.toBeUndefined();
+  });
+
+  it('rejects a failed delete with the server errors', async () => {
+    const { api } = setup([
+      reply(403, { errors: { message: ['You are not authorized'] } }),
+      new TypeError('Failed to fetch'),
+    ]);
+    await expect(api.deleteComment('x', 1)).rejects.toMatchObject({
+      status: 403,
+      messages: ['message You are not authorized'],
+    });
+    await expect(api.deleteArticle('x')).rejects.toMatchObject({ status: 0 });
+  });
+
+  it('favorites and unfavorites', async () => {
+    const favorited = { ...fakeArticle, favorited: true, favoritesCount: 4 };
+    const { api, call } = setup([
+      reply(200, { article: favorited }),
+      reply(200, { article: fakeArticle }),
+    ]);
+    await expect(api.favorite('hello-world')).resolves.toEqual(favorited);
+    await expect(api.unfavorite('hello-world')).resolves.toEqual(fakeArticle);
+    expect(call(0).url).toBe(`${BASE}/articles/hello-world/favorite`);
+    expect(call(0).init.method).toBe('POST');
+    expect(call(0).init.body).toBeUndefined();
+    expect(call(1).url).toBe(`${BASE}/articles/hello-world/favorite`);
+    expect(call(1).init.method).toBe('DELETE');
+  });
+
+  it('posts and deletes comments', async () => {
+    const { api, call } = setup([reply(201, { comment: fakeComment }), reply(204, '')]);
+    await expect(api.addComment('hello-world', 'Nice')).resolves.toEqual(fakeComment);
+    await api.deleteComment('hello-world', 7);
+    expect(call(0).url).toBe(`${BASE}/articles/hello-world/comments`);
+    expect(call(0).init.method).toBe('POST');
+    expect(JSON.parse(call(0).init.body as string)).toEqual({ comment: { body: 'Nice' } });
+    expect(call(1).url).toBe(`${BASE}/articles/hello-world/comments/7`);
+    expect(call(1).init.method).toBe('DELETE');
+  });
+
+  it('follows and unfollows', async () => {
+    const followed = { ...fakeProfile, following: true };
+    const { api, call } = setup([
+      reply(200, { profile: followed }),
+      reply(200, { profile: fakeProfile }),
+    ]);
+    await expect(api.follow('jo hn')).resolves.toEqual(followed);
+    await expect(api.unfollow('jo hn')).resolves.toEqual(fakeProfile);
+    expect(call(0).url).toBe(`${BASE}/profiles/jo%20hn/follow`);
+    expect(call(0).init.method).toBe('POST');
+    expect(call(1).url).toBe(`${BASE}/profiles/jo%20hn/follow`);
+    expect(call(1).init.method).toBe('DELETE');
+  });
+
+  it('updates the user with PUT /user', async () => {
+    const { api, call } = setup([reply(200, { user: { ...fakeUser, bio: 'Hi' } })]);
+    await expect(api.updateUser({ bio: 'Hi', image: '' })).resolves.toEqual({
+      ...fakeUser,
+      bio: 'Hi',
+    });
+    expect(call().url).toBe(`${BASE}/user`);
+    expect(call().init.method).toBe('PUT');
+    expect(JSON.parse(call().init.body as string)).toEqual({ user: { bio: 'Hi', image: '' } });
+  });
+
+  it('rejects a write whose reply is empty or wrongly shaped', async () => {
+    const { api } = setup([reply(200, ''), reply(200, { article: null })]);
+    await expect(api.favorite('x')).rejects.toMatchObject({
+      messages: ['The server sent an empty response.'],
+    });
+    await expect(api.createArticle(input)).rejects.toMatchObject({
+      messages: ['The server sent a response the app could not read.'],
+    });
   });
 });
 

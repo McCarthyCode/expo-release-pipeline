@@ -9,7 +9,7 @@ import type { ImageStyle, StyleProp, TextStyle, ViewStyle } from 'react-native';
  * `className` is web only; `ns` (native style) is native only.
  */
 
-export type BoxTag = 'div' | 'nav' | 'ul' | 'li' | 'footer' | 'hr';
+export type BoxTag = 'div' | 'span' | 'nav' | 'ul' | 'li' | 'footer' | 'hr';
 export type TextTag = 'span' | 'p' | 'h1' | 'h4' | 'i';
 
 export interface BoxProps {
@@ -51,12 +51,39 @@ export interface ImgProps {
 }
 
 export interface FieldProps {
-  name: string;
-  type?: 'text' | 'email' | 'password';
+  name?: string;
+  type?: 'text' | 'email' | 'password' | 'url';
   placeholder: string;
   value: string;
   onChangeText: (value: string) => void;
   disabled?: boolean;
+  /** A multi-line field (`<textarea>`) of this many rows. */
+  rows?: number;
+  /** Large text, the templates' `form-control-lg`. Default true. */
+  large?: boolean;
+  /** Web: without the `fieldset.form-group` wrapper. */
+  bare?: boolean;
+  /**
+   * Enter (web) or the return key (native) calls this instead of submitting
+   * the form. Single-line fields only.
+   */
+  onSubmitEditing?: () => void;
+  /** Autofill hint. Default: from `type` (a text field is a username). */
+  autoComplete?: 'off' | 'username' | 'email' | 'current-password' | 'new-password' | 'url';
+  /** Natively, capitalise sentences (titles, bodies, comments). */
+  sentences?: boolean;
+}
+
+export interface IconProps {
+  /** The ionicons class, e.g. `ion-trash-a`. */
+  className: string;
+  /** Makes the icon a button (web: a clickable `<i>`). */
+  onPress?: () => void;
+  /** What the icon does, for screen readers. */
+  label: string;
+  /** Natively, the text shown in place of the icon font. */
+  glyph?: string;
+  ns?: StyleProp<TextStyle>;
 }
 
 export interface ButtonProps {
@@ -72,6 +99,7 @@ export interface ButtonProps {
 
 export interface FormProps {
   onSubmit: () => void;
+  className?: string;
   ns?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }
