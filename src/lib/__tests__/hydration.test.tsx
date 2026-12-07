@@ -1,19 +1,22 @@
 import { renderHook } from '@testing-library/react-native';
 
-import { hasRoutePlaceholder, useHydrated } from '../hydration';
+import { hasParamPlaceholder, useHydrated } from '../hydration';
 
-describe('hasRoutePlaceholder', () => {
-  it('spots a dynamic segment left as its name', () => {
-    expect(hasRoutePlaceholder('/profile/[username]')).toBe(true);
-    expect(hasRoutePlaceholder('/profile/[username]/favorites')).toBe(true);
-    expect(hasRoutePlaceholder('/[...rest]')).toBe(true);
+describe('hasParamPlaceholder', () => {
+  it('spots a parameter left as its own placeholder', () => {
+    expect(hasParamPlaceholder({ username: '[username]' })).toBe(true);
+    expect(hasParamPlaceholder({ tag: '[tag]', page: '2' })).toBe(true);
+    expect(hasParamPlaceholder({ rest: ['[...rest]'] })).toBe(true);
   });
 
-  it('accepts real paths, brackets inside a value included', () => {
-    expect(hasRoutePlaceholder('/')).toBe(false);
-    expect(hasRoutePlaceholder('/profile/jake')).toBe(false);
-    expect(hasRoutePlaceholder('/tag/a[b]')).toBe(false);
-    expect(hasRoutePlaceholder('/article/x-[1]-y')).toBe(false);
+  it('accepts real values, bracketed ones included', () => {
+    expect(hasParamPlaceholder({})).toBe(false);
+    expect(hasParamPlaceholder({ username: 'jake' })).toBe(false);
+    expect(hasParamPlaceholder({ tag: '[wip]' })).toBe(false);
+    expect(hasParamPlaceholder({ username: '[tag]' })).toBe(false);
+    expect(hasParamPlaceholder({ tag: 'a[b]' })).toBe(false);
+    expect(hasParamPlaceholder({ rest: ['a', '[...rest]'] })).toBe(false);
+    expect(hasParamPlaceholder({ feed: undefined })).toBe(false);
   });
 });
 

@@ -15,11 +15,20 @@ export function useHydrated(): boolean {
   );
 }
 
+type Params = Record<string, string | string[] | undefined>;
+
 /**
- * True for a path that still holds a dynamic segment's placeholder, such as
- * `/profile/[username]`: the static export renders each dynamic route once,
- * with its parameter names in place of values.
+ * True while the route's parameters still hold the static export's
+ * placeholders: the export renders each dynamic route once, with
+ * `username: "[username]"` (or `rest: ["[...rest]"]` for a catch-all). Only a
+ * value equal to its own parameter's placeholder counts, so a tag such as
+ * `[wip]` still renders; a tag named exactly `[tag]` is the one value that
+ * can't be told apart.
  */
-export function hasRoutePlaceholder(pathname: string): boolean {
-  return /(^|\/)\[[^/]+\](\/|$)/.test(pathname);
+export function hasParamPlaceholder(params: Params): boolean {
+  return Object.entries(params).some(([name, value]) =>
+    Array.isArray(value)
+      ? value.length === 1 && value[0] === `[...${name}]`
+      : value === `[${name}]`,
+  );
 }

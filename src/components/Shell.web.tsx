@@ -1,6 +1,6 @@
-import { Slot, usePathname } from 'expo-router';
+import { Slot, useGlobalSearchParams } from 'expo-router';
 
-import { hasRoutePlaceholder, useHydrated } from '@/lib/hydration';
+import { hasParamPlaceholder, useHydrated } from '@/lib/hydration';
 
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -17,11 +17,11 @@ import { Header } from './Header';
  */
 export function Shell() {
   const hydrated = useHydrated();
-  const pathname = usePathname();
+  const params = useGlobalSearchParams();
   return (
     <>
       <Header />
-      {hydrated && !hasRoutePlaceholder(pathname) ? <Slot /> : null}
+      {hydrated && !hasParamPlaceholder(params) ? <Slot /> : null}
       <Footer />
     </>
   );
