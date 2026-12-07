@@ -143,7 +143,9 @@ export function Field({
       autoCorrect={!!sentences}
       keyboardType={type === 'email' ? 'email-address' : type === 'url' ? 'url' : 'default'}
       textContentType={
-        autoComplete === 'off'
+        // Multi-line fields (bio, body, comments) and fields marked "off" get
+        // no hint, so iOS doesn't offer saved usernames there.
+        multiline || autoComplete === 'off'
           ? 'none'
           : autoComplete === 'new-password'
             ? 'newPassword'

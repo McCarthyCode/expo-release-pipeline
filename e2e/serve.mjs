@@ -79,9 +79,11 @@ async function isFile(path) {
 
 async function resolvePath(pathname) {
   const file = resolve(root, `.${pathname}`);
-  if (file !== root && !file.startsWith(root + sep)) return null;
+  const inside = (path) => path.startsWith(root + sep);
   for (const candidate of [file, `${file}.html`, join(file, 'index.html')]) {
-    if (await isFile(candidate)) return { file: candidate, status: 200 };
+    // Each candidate on its own: for `/`, `${file}.html` would be dist.html,
+    // beside dist/ rather than in it.
+    if (inside(candidate) && (await isFile(candidate))) return { file: candidate, status: 200 };
   }
   const parts = pathname.split('/').filter(Boolean);
   const route = routes.find(({ segments }) => matches(segments, parts));

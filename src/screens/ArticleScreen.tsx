@@ -119,6 +119,11 @@ function Comments({ slug }: { slug: string }) {
   const [deleting, setDeleting] = useState<number | null>(null);
 
   const deleteComment = (id: number) => {
+    // One delete at a time: a click on another trash icon meanwhile is ignored,
+    // and leaves the busy state of the one in flight alone.
+    if (remove.busy) {
+      return;
+    }
     setDeleting(id);
     void remove
       .run(async () => {

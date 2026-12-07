@@ -1,8 +1,9 @@
 # Runs RealWorld's official Playwright suite (specs/e2e of
 # realworld-apps/realworld, pinned to a commit in e2e/fetch-suite.sh) against
-# the app's static web export, served locally by `expo serve`. The app and the
-# suite both talk to the public RealWorld demo API; test accounts are made up
-# per run by the suite itself. See e2e/README.md.
+# the app's static web export, served locally by e2e/serve.mjs (`expo serve`
+# answers 404 for dynamic routes loaded directly). The app and the suite both
+# talk to the public RealWorld demo API; the suite signs up throwaway users per
+# test. See e2e/README.md.
 #
 # Advisory, like CI: not a required check. Read-only: no secrets, no EAS, no
 # writes to the repo.
