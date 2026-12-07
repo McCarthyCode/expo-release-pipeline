@@ -2,11 +2,17 @@ import { StyleSheet } from 'react-native';
 
 import { ArticleList } from '@/components/ArticleList';
 import { ErrorList } from '@/components/ErrorList';
+import { buttonStyles, FollowButton } from '@/components/SocialButtons';
 import { A, Box, Button, Img, Page, Txt } from '@/components/ui/primitives';
 import { colors } from '@/components/ui/theme';
+import { useSignInFirst } from '@/components/useSignInFirst';
 import { errorMessages } from '@/lib/api';
-import { pageHref } from '@/lib/pagination';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { useApiResource } from '@/lib/auth/useApiResource';
+import { pageHref } from '@/lib/pagination';
+import { isOwn, useFollow } from '@/lib/social';
+import type { Profile } from '@/lib/types';
+import { useLocalCopy } from '@/lib/useLocalCopy';
 
 export type ProfileTab = 'articles' | 'favorites';
 
@@ -21,6 +27,39 @@ function Tab({ href, active, children }: { href: string; active: boolean; childr
         {children}
       </A>
     </Box>
+  );
+}
+
+/** Avatar, name and bio, with Follow (others) or Edit Profile Settings (yourself). */
+function ProfileInfo({ loaded }: { loaded: Profile }) {
+  const { user } = useAuth();
+  const signInFirst = useSignInFirst();
+  const [profile, setProfile] = useLocalCopy(loaded);
+  const follow = useFollow(profile, setProfile);
+
+  return (
+    <>
+      <Img src={profile.image} className="user-img" size={100} ns={styles.avatar} />
+      <Txt tag="h4" ns={styles.name}>
+        {profile.username}
+      </Txt>
+      {/* Always there, empty for a null bio, so the page never shows "null". */}
+      <Txt tag="p" ns={styles.bio}>
+        {profile.bio ?? ''}
+      </Txt>
+      <ErrorList messages={follow.errors} />
+      {isOwn(profile, user?.username) ? (
+        <A
+          href="/settings"
+          className="btn btn-sm btn-outline-secondary action-btn"
+          ns={[styles.action, buttonStyles.outlineSecondary]}>
+          <Txt tag="i" className="ion-gear-a" />
+          <Txt ns={buttonStyles.outlineSecondaryText}> Edit Profile Settings</Txt>
+        </A>
+      ) : (
+        <FollowButton profile={profile} onPress={signInFirst(follow.toggle)} busy={follow.busy} />
+      )}
+    </>
   );
 }
 
@@ -56,19 +95,7 @@ export function ProfileScreen({
       </>
     );
   } else {
-    info = (
-      <>
-        <Img src={profile.image} className="user-img" size={100} ns={styles.avatar} />
-        <Txt tag="h4" ns={styles.name}>
-          {profile.username}
-        </Txt>
-        {profile.bio ? (
-          <Txt tag="p" ns={styles.bio}>
-            {profile.bio}
-          </Txt>
-        ) : null}
-      </>
-    );
+    info = <ProfileInfo loaded={profile} />;
   }
 
   return (
@@ -99,10 +126,12 @@ export function ProfileScreen({
               listKey={`${tab}:${username}`}
               page={page}
               load={(api, query) =>
+                // The filter goes first in the query string, as the RealWorld
+                // e2e suite's mocks match `/articles?author=<name>*`.
                 api.listArticles(
                   tab === 'favorites'
-                    ? { ...query, favorited: username }
-                    : { ...query, author: username },
+                    ? { favorited: username, ...query }
+                    : { author: username, ...query },
                 )
               }
               pageHref={(n) => pageHref(tabPath, n)}
@@ -119,7 +148,8 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   avatar: { marginBottom: 12 },
   name: { textAlign: 'center' },
-  bio: { color: '#aaa', textAlign: 'center', marginTop: 6 },
+  bio: { color: '#aaa', textAlign: 'center', marginTop: 6, marginBottom: 10 },
+  action: { marginTop: 4 },
   muted: { color: colors.muted },
   page: { padding: 16 },
   toggle: {

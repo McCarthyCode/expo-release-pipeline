@@ -101,7 +101,7 @@ export function HomeScreen({ feed, page }: { feed: HomeFeed; page: number }) {
       <ArticleList
         listKey={`tag:${feed.tag}`}
         page={page}
-        load={(api, query) => api.listArticles({ ...query, tag: feed.tag })}
+        load={(api, query) => api.listArticles({ tag: feed.tag, ...query })}
         pageHref={(n) => pageHref(path, n)}
       />
     );

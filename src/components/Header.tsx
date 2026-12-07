@@ -27,10 +27,7 @@ function NavItem({
   );
 }
 
-/**
- * The navbar of the RealWorld templates, for each auth state. The New Article
- * and Settings links arrive with the screens they open.
- */
+/** The navbar of the RealWorld templates, for each auth state. */
 export function Header() {
   const { status, user, retry } = useAuth();
   const pathname = usePathname();
@@ -47,18 +44,32 @@ export function Header() {
             Home
           </NavItem>
           {status === 'authenticated' && user ? (
-            <Box tag="li" className="nav-item" ns={styles.item}>
-              <A
-                href={profileHref}
-                className={pathname === profileHref ? 'nav-link active' : 'nav-link'}
-                ns={styles.profileLink}>
-                <Img src={user.image} className="user-pic" size={24} />
-                <Txt ns={[styles.link, pathname === profileHref && styles.active]}>
-                  {' '}
-                  {user.username}
+            <>
+              <NavItem href="/editor" active={pathname === '/editor'}>
+                <Txt tag="i" className="ion-compose" />
+                <Txt ns={[styles.link, pathname === '/editor' && styles.active]}>
+                  {'\u00a0New Article'}
                 </Txt>
-              </A>
-            </Box>
+              </NavItem>
+              <NavItem href="/settings" active={pathname === '/settings'}>
+                <Txt tag="i" className="ion-gear-a" />
+                <Txt ns={[styles.link, pathname === '/settings' && styles.active]}>
+                  {'\u00a0Settings'}
+                </Txt>
+              </NavItem>
+              <Box tag="li" className="nav-item" ns={styles.item}>
+                <A
+                  href={profileHref}
+                  className={pathname === profileHref ? 'nav-link active' : 'nav-link'}
+                  ns={styles.profileLink}>
+                  <Img src={user.image} className="user-pic" size={24} />
+                  <Txt ns={[styles.link, pathname === profileHref && styles.active]}>
+                    {' '}
+                    {user.username}
+                  </Txt>
+                </A>
+              </Box>
+            </>
           ) : null}
           {status === 'unavailable' ? (
             <Box tag="li" className="nav-item" ns={styles.item}>

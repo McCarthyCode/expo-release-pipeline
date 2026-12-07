@@ -1,4 +1,4 @@
-import type { ApiClient } from '../api';
+import type { ApiClient, UserUpdate } from '../api';
 import type { User } from '../types';
 import { restoreSession, signedIn, SIGNED_OUT, type Session } from './session';
 import type { TokenStorage } from './tokenStorage.types';
@@ -61,6 +61,27 @@ export function createAuthStore({ storage, createClient }: AuthStoreOptions) {
     /** Throws an ApiError with the server's validation errors. */
     async register(username: string, email: string, password: string) {
       await finish(await api.register(username, email, password));
+    },
+    /**
+     * Saves the user's settings (PUT /user) and updates the session with the
+     * reply, storing its token if the server issued a new one. Throws an
+     * ApiError with the server's errors; the session is then unchanged.
+     */
+    async updateUser(fields: UserUpdate): Promise<User> {
+      const started = generation;
+      const token = session.token;
+      const user = await api.updateUser(fields);
+      // A sign-out or another sign-in meanwhile wins.
+      if (generation !== started || !token) {
+        return user;
+      }
+      if (user.token && user.token !== token) {
+        await storage.set(user.token);
+      }
+      if (generation === started) {
+        set(signedIn(user, token));
+      }
+      return user;
     },
     async logout() {
       set(SIGNED_OUT);

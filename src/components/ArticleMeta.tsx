@@ -3,13 +3,10 @@ import { StyleSheet } from 'react-native';
 import { formatDate } from '@/lib/format';
 import type { Article } from '@/lib/types';
 
-import { A, Box, Button, Img, Txt } from './ui/primitives';
+import { A, Box, Img, Txt } from './ui/primitives';
 import { colors } from './ui/theme';
 
-/**
- * Author, date and favourite count. Read-only here: favouriting arrives with
- * the writing and social features.
- */
+/** Author avatar, name and date, followed by the given buttons. */
 export function ArticleMeta({
   article,
   light,
@@ -38,36 +35,11 @@ export function ArticleMeta({
   );
 }
 
-/** The favourite count, styled by whether the user has favourited it. */
-export function FavoriteCount({ article, label }: { article: Article; label?: string }) {
-  const className = article.favorited ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-primary';
-  return (
-    <Button
-      className={label ? className : `${className} pull-xs-right`}
-      disabled
-      ns={[styles.favorite, article.favorited && styles.favorited]}
-      textNs={[styles.favoriteText, article.favorited && styles.favoritedText]}>
-      <Txt tag="i" className="ion-heart" />
-      {label ? ` ${label} (${article.favoritesCount})` : ` ${article.favoritesCount}`}
-    </Button>
-  );
-}
-
 const styles = StyleSheet.create({
-  meta: { flexDirection: 'row', alignItems: 'center', marginVertical: 8 },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginVertical: 8 },
   avatar: { marginRight: 8 },
-  info: { flex: 1 },
+  info: { flexGrow: 1, marginRight: 4 },
   author: { color: colors.primary, fontWeight: '600', fontSize: 15 },
   light: { color: '#fff' },
   date: { color: '#bbb', fontSize: 12 },
-  favorite: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  favorited: { backgroundColor: colors.primary },
-  favoriteText: { color: colors.primary, fontSize: 14 },
-  favoritedText: { color: '#fff' },
 });

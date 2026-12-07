@@ -8,8 +8,9 @@ import {
   type ReactNode,
 } from 'react';
 
-import { createApiClient, type ApiClient } from '../api';
+import { createApiClient, type ApiClient, type UserUpdate } from '../api';
 import { API_URL } from '../config';
+import type { User } from '../types';
 import { installDebugInterface } from './debug';
 import type { Session } from './session';
 import { createAuthStore, LOADING, type AuthStoreOptions } from './store';
@@ -22,6 +23,8 @@ export interface AuthContextValue extends Session {
   login(email: string, password: string): Promise<void>;
   /** Registers and signs in; throws an ApiError with the server's errors. */
   register(username: string, email: string, password: string): Promise<void>;
+  /** Saves the user's settings; throws an ApiError with the server's errors. */
+  updateUser(fields: UserUpdate): Promise<User>;
   logout(): Promise<void>;
   /** Asks the server about the stored token again (from `unavailable`). */
   retry(): Promise<void>;
@@ -65,6 +68,7 @@ export function AuthProvider({ children, ...options }: AuthProviderProps) {
       api: store.api,
       login: store.login,
       register: store.register,
+      updateUser: store.updateUser,
       logout: store.logout,
       retry: store.restore,
     }),
